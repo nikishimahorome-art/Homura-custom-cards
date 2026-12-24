@@ -3,9 +3,10 @@ local s,id=GetID()
 local SET_CONVICT=0x5F23
 
 function s.initial_effect(c)
-	-- Activar el mismo turno que se coloca si cumples la condicion
+	-- Activar el mismo turno que se coloca si no hay monstruos "Convict" en tu GY
 	local e0=Effect.CreateEffect(c)
 	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e0:SetCode(EFFECT_TRAP_ACT_IN_SET_TURN)
 	e0:SetCondition(s.actsetcon)
 	c:RegisterEffect(e0)
@@ -16,7 +17,6 @@ function s.initial_effect(c)
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_DESTROY)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
-	e1:SetCondition(s.condition)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
@@ -35,19 +35,13 @@ function s.initial_effect(c)
 	c:RegisterEffect(e2)
 end
 
-function s.cfilter(c)
-	return c:IsSetCard(SET_CONVICT) and not c:IsCode(id) and not c:IsFacedown()
+function s.gyfilter(c)
+	return c:IsMonster() and c:IsSetCard(SET_CONVICT)
 end
 
 function s.actsetcon(e)
-	local c=e:GetHandler()
-	local tp=c:GetControler()
-	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c)
-end
-
-function s.condition(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
-	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c)
+	local tp=e:GetHandlerPlayer()
+	return Duel.GetMatchingGroupCount(s.gyfilter,tp,LOCATION_GRAVE,0,nil)==0
 end
 
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
