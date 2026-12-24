@@ -37,19 +37,19 @@ function s.initial_effect(c)
 	c:RegisterEffect(e2)
 end
 
-function s.cfilter(c,id)
+function s.cfilter(c)
 	return c:IsSetCard(SET_CONVICT) and not c:IsCode(id) and not c:IsFacedown()
 end
 
 function s.actsetcon(e)
 	local c=e:GetHandler()
-	local tp=c:GetHandlerPlayer()
-	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c,id)
+	local tp=c:GetControler()
+	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c)
 end
 
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c,id)
+	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c)
 end
 
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
