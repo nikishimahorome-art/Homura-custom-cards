@@ -29,7 +29,7 @@ function s.initial_effect(c)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
 
-	-- (2) Si no apunta a ningun monstruo: no puede ser destruida en batalla y gana 1000 ATK
+	-- (2) Si no apunta a ningun monstruo: no puede ser destruida en batalla
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -38,14 +38,21 @@ function s.initial_effect(c)
 	e2:SetCondition(s.nolinkcon)
 	e2:SetValue(1)
 	c:RegisterEffect(e2)
-	local e3=e2:Clone()
+
+	-- (3) Si no apunta a ningun monstruo: gana 1000 ATK (solo mientras este boca arriba en MZONE)
+	local e3=Effect.CreateEffect(c)
+	e3:SetType(EFFECT_TYPE_SINGLE)
+	e3:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e3:SetRange(LOCATION_MZONE)
 	e3:SetCode(EFFECT_UPDATE_ATTACK)
+	e3:SetCondition(s.nolinkcon)
 	e3:SetValue(1000)
 	c:RegisterEffect(e3)
 
-	-- (3) Si es mandada al GY como Material de Fusion: el monstruo Invocado gana 2000 ATK
+	-- (4) Si es mandada al GY como Material de Fusion: el monstruo Invocado gana 2000 ATK
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(id,1))
+	e4:SetCategory(CATEGORY_ATKCHANGE)
 	e4:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e4:SetProperty(EFFECT_FLAG_DELAY)
 	e4:SetCode(EVENT_BE_MATERIAL)
@@ -87,7 +94,8 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.nolinkcon(e)
-	return e:GetHandler():GetLinkedGroupCount()==0
+	local c=e:GetHandler()
+	return c:IsFaceup() and c:GetLinkedGroupCount()==0
 end
 
 function s.atkcon(e,tp,eg,ep,ev,re,r,rp)
