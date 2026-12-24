@@ -10,7 +10,7 @@ function s.initial_effect(c)
 	-- (0) Tratada tambien como Lanzador de Conjuros
 	local e0=Effect.CreateEffect(c)
 	e0:SetType(EFFECT_TYPE_SINGLE)
-	e0:SetProperty(EFFECT_TYPE_SINGLE_RANGE+EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
 	e0:SetCode(EFFECT_ADD_RACE)
 	e0:SetValue(RACE_SPELLCASTER)
 	c:RegisterEffect(e0)
