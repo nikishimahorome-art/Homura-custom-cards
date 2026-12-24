@@ -68,7 +68,8 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.eqfilter(c,tp)
-	return c:IsFaceup() and c:IsControler(tp) and c:IsSetCard(SET_RED_KNIGHTS) and c:IsSummonType(SUMMON_TYPE_FUSION)
+	return c:IsFaceup() and c:IsControler(tp) and c:IsLocation(LOCATION_MZONE)
+		and c:IsSetCard(SET_RED_KNIGHTS) and c:IsSummonType(SUMMON_TYPE_FUSION)
 end
 
 function s.eqcon(e,tp,eg,ep,ev,re,r,rp)
@@ -82,7 +83,7 @@ end
 
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	if not c:IsRelateToEffect(e) or Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
+	if not c:IsRelateToEffect(e) or not c:IsLocation(LOCATION_GRAVE) or Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
 	local g=eg:Filter(s.eqfilter,nil,tp)
 	if #g==0 then return end
 	local tc=g:GetFirst()
@@ -90,13 +91,18 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
 		tc=g:Select(tp,1,1,nil):GetFirst()
 	end
-	if not Duel.Equip(tp,c,tc) then return end
+	if not tc or not tc:IsFaceup() or not tc:IsLocation(LOCATION_MZONE) then return end
+	if not Duel.Equip(tp,c,tc,true) then return end
+
 	local e1=Effect.CreateEffect(c)
-	e1:SetType(EFFECT_TYPE_EQUIP)
+	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_EQUIP_LIMIT)
+	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-	e1:SetValue(function(ef,ec) return ec==tc end)
+	e1:SetLabelObject(tc)
+	e1:SetValue(function(ef,target) return target==ef:GetLabelObject() end)
 	c:RegisterEffect(e1)
+
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_EQUIP)
 	e2:SetCode(EFFECT_PIERCE)

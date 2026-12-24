@@ -51,7 +51,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	if not tc then return end
 	local opt=0
 	if tc:IsAbleToHand() and tc:IsAbleToGrave() then
-		opt=Duel.SelectOption(tp,1190,1191) -- 0: To Hand, 1: To GY
+		opt=Duel.SelectOption(tp,1190,1191)
 	elseif tc:IsAbleToHand() then
 		opt=0
 	else
@@ -85,7 +85,8 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.eqfilter(c,tp)
-	return c:IsFaceup() and c:IsControler(tp) and c:IsSetCard(SET_RED_KNIGHTS) and c:IsSummonType(SUMMON_TYPE_FUSION)
+	return c:IsFaceup() and c:IsControler(tp) and c:IsLocation(LOCATION_MZONE)
+		and c:IsSetCard(SET_RED_KNIGHTS) and c:IsSummonType(SUMMON_TYPE_FUSION)
 end
 
 function s.eqcon(e,tp,eg,ep,ev,re,r,rp)
@@ -107,13 +108,18 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
 		tc=g:Select(tp,1,1,nil):GetFirst()
 	end
-	if not Duel.Equip(tp,c,tc) then return end
+	if not tc or not tc:IsFaceup() or not tc:IsLocation(LOCATION_MZONE) then return end
+	if not Duel.Equip(tp,c,tc,true) then return end
+
 	local e1=Effect.CreateEffect(c)
-	e1:SetType(EFFECT_TYPE_EQUIP)
+	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_EQUIP_LIMIT)
+	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-	e1:SetValue(function(ef,ec) return ec==tc end)
+	e1:SetLabelObject(tc)
+	e1:SetValue(function(ef,target) return target==ef:GetLabelObject() end)
 	c:RegisterEffect(e1)
+
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_EQUIP)
 	e2:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET)
@@ -123,14 +129,17 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 		return eqc and eqc:IsDefensePos()
 	end)
 	e2:SetValue(aux.tgoval)
+	e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 	c:RegisterEffect(e2)
+
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_FIELD)
 	e3:SetCode(EFFECT_CANNOT_SELECT_BATTLE_TARGET)
 	e3:SetRange(LOCATION_SZONE)
 	e3:SetTargetRange(0,LOCATION_MZONE)
 	e3:SetValue(function(ef,target)
-		return target==ef:GetHandler():GetEquipTarget() and target:IsDefensePos()
+		local eqc=ef:GetHandler():GetEquipTarget()
+		return eqc and target==eqc and eqc:IsDefensePos()
 	end)
 	e3:SetReset(RESET_EVENT+RESETS_STANDARD)
 	c:RegisterEffect(e3)
