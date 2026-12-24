@@ -14,9 +14,17 @@ function s.initial_effect(c)
 	c:RegisterEffect(e1)
 end
 
+local WARRIOR_MENTION_IDS={
+	[50000030]=true,
+	[50000035]=true,
+	[50000038]=true,
+	[50000041]=true,
+	[50000042]=true,
+	[50000043]=true,
+}
+
 function s.thfilter(c)
-	local desc=c:GetText()
-	return c:IsAbleToHand() and (c:IsCode(50000030,50000035,50000038,50000041,50000042,50000043) or (desc and string.find(desc,"Warrior monster",1,true)))
+	return c:IsAbleToHand() and WARRIOR_MENTION_IDS[c:GetCode()]
 end
 
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
