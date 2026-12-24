@@ -3,7 +3,14 @@ local s,id=GetID()
 local SET_CONVICT=0x5F23
 
 function s.initial_effect(c)
-	-- Activar y/o Invocarse como monstruo Tuner Zombi OSCURIDAD Nv 3
+	-- Activar el mismo turno que se coloca si cumples la condicion
+	local e0=Effect.CreateEffect(c)
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetCode(EFFECT_TRAP_ACT_IN_SET_TURN)
+	e0:SetCondition(s.actsetcon)
+	c:RegisterEffect(e0)
+
+	-- Activar e Invocarse como monstruo Tuner Zombi OSCURIDAD Nv 3
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_DESTROY)
@@ -13,19 +20,41 @@ function s.initial_effect(c)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
+
+	-- (Rapido, como monstruo): Sincronia o Enlace Zombi incluyendo esta carta
+	local e2=Effect.CreateEffect(c)
+	e2:SetDescription(aux.Stringid(id,2))
+	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
+	e2:SetType(EFFECT_TYPE_QUICK_O)
+	e2:SetCode(EVENT_FREE_CHAIN)
+	e2:SetRange(LOCATION_MZONE)
+	e2:SetCountLimit(1,{id,1})
+	e2:SetCondition(s.moncon)
+	e2:SetTarget(s.sumtg)
+	e2:SetOperation(s.sumop)
+	c:RegisterEffect(e2)
 end
 
 function s.cfilter(c,id)
 	return c:IsSetCard(SET_CONVICT) and not c:IsCode(id) and not c:IsFacedown()
 end
 
+function s.actsetcon(e)
+	local c=e:GetHandler()
+	local tp=c:GetHandlerPlayer()
+	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c,id)
+end
+
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	return c:IsStatus(STATUS_SET_TURN) and Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c,id)
+	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_REMOVED,0,1,c,id)
 end
 
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.IsPlayerCanSpecialSummonMonster(tp,id,SET_CONVICT,TYPE_MONSTER+TYPE_EFFECT+TYPE_TUNER,200,1500,3,RACE_ZOMBIE,ATTRIBUTE_DARK) end
+	if chk==0 then
+		return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+			and Duel.IsPlayerCanSpecialSummonMonster(tp,id,SET_CONVICT,TYPE_MONSTER+TYPE_EFFECT+TYPE_TUNER,200,1500,3,RACE_ZOMBIE,ATTRIBUTE_DARK)
+	end
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
 
@@ -64,5 +93,42 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
 		local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,0,LOCATION_ONFIELD,1,1,nil)
 		Duel.Destroy(g,REASON_EFFECT)
+	end
+end
+
+function s.moncon(e,tp,eg,ep,ev,re,r,rp)
+	return e:GetHandler():IsFaceup()
+end
+
+function s.synfilter(c,mc)
+	return c:IsRace(RACE_ZOMBIE) and c:IsType(TYPE_SYNCHRO) and c:IsSynchroSummonable(mc)
+end
+
+function s.linkfilter(c,mc)
+	return c:IsRace(RACE_ZOMBIE) and c:IsType(TYPE_LINK) and c:IsLinkSummonable(mc)
+end
+
+function s.sumtg(e,tp,eg,ep,ev,re,r,rp,chk)
+	local c=e:GetHandler()
+	if chk==0 then
+		return Duel.IsExistingMatchingCard(s.synfilter,tp,LOCATION_EXTRA,0,1,nil,c)
+			or Duel.IsExistingMatchingCard(s.linkfilter,tp,LOCATION_EXTRA,0,1,nil,c)
+	end
+	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
+end
+
+function s.sumop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if not c:IsRelateToEffect(e) or not c:IsFaceup() then return end
+	local g1=Duel.GetMatchingGroup(s.synfilter,tp,LOCATION_EXTRA,0,nil,c)
+	local g2=Duel.GetMatchingGroup(s.linkfilter,tp,LOCATION_EXTRA,0,nil,c)
+	if #g1>0 and (#g2==0 or Duel.SelectYesNo(tp,aux.Stringid(id,3))) then
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+		local sc=g1:Select(tp,1,1,nil):GetFirst()
+		if sc then Duel.SynchroSummon(tp,sc,c) end
+	elseif #g2>0 then
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+		local sc=g2:Select(tp,1,1,nil):GetFirst()
+		if sc then Duel.LinkSummon(tp,sc,c) end
 	end
 end
