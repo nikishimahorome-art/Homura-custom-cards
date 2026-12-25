@@ -19,20 +19,29 @@ function s.filter(c)
 end
 
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.filter,tp,LOCATION_DECK,0,1,nil) end
+	local p=e:GetHandlerPlayer()
+	if chk==0 then return Duel.IsExistingMatchingCard(s.filter,p,LOCATION_DECK,0,1,nil) end
+	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,p,LOCATION_DECK)
+	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,p,LOCATION_DECK)
 end
 
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
-	if type(tp)~="number" then tp=e:GetHandlerPlayer() end
-	local g=Duel.GetMatchingGroup(s.filter,tp,LOCATION_DECK,0,nil)
+	local p=tp
+	if type(p)~="number" then
+		p=e:GetHandlerPlayer()
+	end
+	if type(p)~="number" then
+		p=Duel.GetTurnPlayer()
+	end
+	local g=Duel.GetMatchingGroup(s.filter,p,LOCATION_DECK,0,nil)
 	if #g==0 then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_OPERATECARD)
-	local sg=g:Select(tp,1,1,nil)
+	Duel.Hint(HINT_SELECTMSG,p,HINTMSG_OPERATECARD)
+	local sg=g:Select(p,1,1,nil)
 	local tc=sg:GetFirst()
 	if not tc then return end
-	if tc:IsAbleToHand() and (not tc:IsAbleToGrave() or Duel.SelectYesNo(tp,aux.Stringid(id,1))) then
+	if tc:IsAbleToHand() and (not tc:IsAbleToGrave() or Duel.SelectYesNo(p,aux.Stringid(id,1))) then
 		if Duel.SendtoHand(tc,nil,REASON_EFFECT)>0 then
-			Duel.ConfirmCards(1-tp,tc)
+			Duel.ConfirmCards(1-p,tc)
 			local code=tc:GetCode()
 			local e1=Effect.CreateEffect(e:GetHandler())
 			e1:SetType(EFFECT_TYPE_FIELD)
@@ -41,7 +50,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			e1:SetTargetRange(1,0)
 			e1:SetTarget(function(ef,mc) return mc:IsCode(code) end)
 			e1:SetReset(RESET_PHASE+PHASE_END)
-			Duel.RegisterEffect(e1,tp)
+			Duel.RegisterEffect(e1,p)
 		end
 	else
 		Duel.SendtoGrave(tc,REASON_EFFECT)
