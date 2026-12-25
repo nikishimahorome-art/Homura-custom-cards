@@ -1,10 +1,7 @@
 -- Queen Declaration
 local s,id=GetID()
-local QUEEN_ID=100000001
+local QUEEN_ID=50000038
 function s.initial_effect(c)
-	if aux.AddCodeList then
-		aux.AddCodeList(c,QUEEN_ID)
-	end
 	-- Activate: Destroy up to 2 opponent Spell/Traps
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
@@ -30,7 +27,6 @@ function s.initial_effect(c)
 	e2:SetOperation(s.spop)
 	c:RegisterEffect(e2)
 end
-s.listed_names={QUEEN_ID}
 function s.queenfilter(c)
 	return c:IsFaceup() and c:IsCode(QUEEN_ID)
 end
@@ -38,15 +34,15 @@ function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsExistingMatchingCard(s.queenfilter,tp,LOCATION_ONFIELD,0,1,nil)
 end
 function s.stfilter(c)
-	return c:IsType(TYPE_SPELL|TYPE_TRAP) and c:IsDestructable()
+	return c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.stfilter,tp,0,LOCATION_ONFIELD,1,nil) end
-	local g=Duel.GetMatchingGroup(s.stfilter,tp,0,LOCATION_ONFIELD,nil)
+	if chk==0 then return Duel.IsExistingMatchingCard(s.stfilter,tp,0,LOCATION_SZONE,1,nil) end
+	local g=Duel.GetMatchingGroup(s.stfilter,tp,0,LOCATION_SZONE,nil)
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,math.min(2,#g),0,0)
 end
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
-	local g=Duel.GetMatchingGroup(s.stfilter,tp,0,LOCATION_ONFIELD,nil)
+	local g=Duel.GetMatchingGroup(s.stfilter,tp,0,LOCATION_SZONE,nil)
 	if #g>0 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
 		local sg=g:Select(tp,1,2,nil)
