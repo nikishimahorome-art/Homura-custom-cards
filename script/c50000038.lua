@@ -2,9 +2,9 @@
 local s,id=GetID()
 -- IDs de las cartas que mencionan a "Nahtnaught, Cursed Queen"
 local MENTION_IDS={
-	100000002, -- Cursed Relicaried
-	100000003, -- Queen Declaration
-	100000004, -- Secret Agent
+	50000039, -- Cursed Relicaried
+	50000040, -- Queen Declaration
+	50000041, -- Secret Agent
 }
 function s.initial_effect(c)
 	-- Special Summon from hand or GY by shuffling 1 Level 8+ or EARTH Warrior monster
@@ -73,7 +73,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
 end
 function s.thfilter(c)
 	if not c:IsAbleToHand() then return false end
-	if aux.IsCodeListed and aux.IsCodeListed(c,id) then return true end
+	if c.ListsCode and c:ListsCode(id) then return true end
 	for _,code in ipairs(MENTION_IDS) do
 		if c:IsCode(code) then return true end
 	end
@@ -89,34 +89,4 @@ function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	local tc=Duel.GetFirstTarget()
-	if tc and tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)>0 then
-		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-		local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
-		if #g>0 then
-			Duel.SendtoHand(g,nil,REASON_EFFECT)
-			Duel.ConfirmCards(1-tp,g)
-		end
-	end
-end
-function s.epcon(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.IsTurnPlayer(tp) or Duel.IsTurnPlayer(1-tp)
-end
-function s.eptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
-	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and chkc:IsDestructable() end
-	if chk==0 then return Duel.IsExistingTarget(Card.IsDestructable,tp,0,LOCATION_MZONE,1,nil) end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
-	local g=Duel.SelectTarget(tp,Card.IsDestructable,tp,0,LOCATION_MZONE,1,2,nil)
-	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,#g,0,0)
-	Duel.SetOperationInfo(0,CATEGORY_TOHAND,e:GetHandler(),1,0,0)
-end
-function s.epop(e,tp,eg,ep,ev,re,r,rp)
-	local g=Duel.GetTargetCards(e)
-	if #g>0 then
-		local ct=Duel.Destroy(g,REASON_EFFECT)
-		local c=e:GetHandler()
-		if ct==2 and c:IsRelateToEffect(e) then
-			Duel.SendtoHand(c,nil,REASON_EFFECT)
-		end
-	end
-end
+	local tc=Duel.Get
