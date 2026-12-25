@@ -1,7 +1,7 @@
 -- Secret Agent
 local s,id=GetID()
 local QUEEN_ID=50000038
-local TOKEN_ID=50000046
+local TOKEN_ID=50000065
 function s.initial_effect(c)
 	-- Ignition: Target 1 Level 6+ or EARTH Warrior you control or in GY, SS this card, return target to hand
 	local e1=Effect.CreateEffect(c)
