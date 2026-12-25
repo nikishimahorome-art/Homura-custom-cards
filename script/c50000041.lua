@@ -3,9 +3,6 @@ local s,id=GetID()
 local QUEEN_ID=50000038
 local TOKEN_ID=50000042
 function s.initial_effect(c)
-	if aux.AddCodeList then
-		aux.AddCodeList(c,QUEEN_ID)
-	end
 	-- Ignition: Target 1 Level 6+ or EARTH Warrior you control or in GY, SS this card, return target to hand
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
@@ -44,7 +41,6 @@ function s.initial_effect(c)
 	e4:SetOperation(s.hsop)
 	c:RegisterEffect(e4)
 end
-s.listed_names={QUEEN_ID}
 function s.tgfilter(c)
 	return c:IsRace(RACE_WARRIOR) and (c:IsLevelAbove(6) or c:IsAttribute(ATTRIBUTE_EARTH)) and c:IsAbleToHand()
 end
@@ -68,4 +64,43 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 end
-function s.toktg(e,
+function s.toktg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+		and Duel.IsPlayerCanSpecialSummon(tp) end
+	Duel.SetOperationInfo(0,CATEGORY_TOKEN,nil,1,0,0)
+	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_TOKEN)
+end
+function s.tokop(e,tp,eg,ep,ev,re,r,rp)
+	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
+	if not Duel.IsPlayerCanSpecialSummon(tp) then return end
+	local token=Duel.CreateToken(tp,TOKEN_ID)
+	if token then
+		Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP_ATTACK)
+	end
+end
+function s.queenfilter(c)
+	return c:IsFaceup() and c:IsCode(QUEEN_ID)
+end
+function s.hscon(e,tp,eg,ep,ev,re,r,rp)
+	return Duel.IsExistingMatchingCard(s.queenfilter,tp,LOCATION_ONFIELD,0,1,nil)
+end
+function s.hscost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return e:GetHandler():IsReleasable() end
+	Duel.Release(e:GetHandler(),REASON_COST)
+end
+function s.hsfilter(c,e,tp)
+	return c:IsRace(RACE_WARRIOR) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+end
+function s.hstg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>-1
+		and Duel.IsExistingMatchingCard(s.hsfilter,tp,LOCATION_HAND,0,1,nil,e,tp) end
+	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND)
+end
+function s.hsop(e,tp,eg,ep,ev,re,r,rp)
+	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+	local g=Duel.SelectMatchingCard(tp,s.hsfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
+	if #g>0 then
+		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+	end
+end
