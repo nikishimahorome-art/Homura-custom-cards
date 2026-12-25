@@ -1,6 +1,6 @@
 -- Cursed Relicaried
 local s,id=GetID()
-local QUEEN_ID=100000001
+local QUEEN_ID=50000038
 function s.initial_effect(c)
 	if aux.AddCodeList then
 		aux.AddCodeList(c,QUEEN_ID)
@@ -29,12 +29,26 @@ function s.initial_effect(c)
 	e2:SetTarget(s.thtg)
 	e2:SetOperation(s.thop)
 	c:RegisterEffect(e2)
-	-- Track Queen sent to GY this turn
-	Duel.AddCustomActivityCounter(QUEEN_ID,ACTIVITY_GRAVE,s.counterfilter)
+	-- Global tracker: mark if Queen was sent to GY this turn
+	aux.GlobalCheck(s,function()
+		local ge1=Effect.GlobalEffect()
+		ge1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+		ge1:SetCode(EVENT_TO_GRAVE)
+		ge1:SetOperation(s.regop)
+		Duel.RegisterEffect(ge1,0)
+	end)
 end
 s.listed_names={QUEEN_ID}
-function s.counterfilter(c)
-	return not c:IsCode(QUEEN_ID)
+function s.regfilter(c)
+	return c:IsCode(QUEEN_ID)
+end
+function s.regop(e,tp,eg,ep,ev,re,r,rp)
+	for tc in aux.Next(eg) do
+		if tc:IsCode(QUEEN_ID) then
+			local p=tc:GetPreviousControler()
+			Duel.RegisterFlagEffect(p,id,RESET_PHASE+PHASE_END,0,1)
+		end
+	end
 end
 function s.queenfilter(c)
 	return c:IsFaceup() and c:IsCode(QUEEN_ID)
@@ -58,7 +72,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 function s.thcon(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.GetCustomActivityCount(QUEEN_ID,tp,ACTIVITY_GRAVE)>0
+	return Duel.GetFlagEffect(tp,id)>0
 end
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToHand() end
