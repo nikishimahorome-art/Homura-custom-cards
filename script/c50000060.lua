@@ -18,21 +18,23 @@ function s.filter(c)
 	return c:IsMonster() and c:IsRace(RACE_ZOMBIE) and c:IsLevelBelow(4) and (c:IsAbleToHand() or c:IsAbleToGrave())
 end
 
+function s.get_player(e,tp)
+	if tp==0 or tp==1 then return tp end
+	local hp=e:GetHandlerPlayer()
+	if hp==0 or hp==1 then return hp end
+	return Duel.GetTurnPlayer()
+end
+
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	local p=e:GetHandlerPlayer()
+	local p=s.get_player(e,tp)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.filter,p,LOCATION_DECK,0,1,nil) end
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,p,LOCATION_DECK)
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,p,LOCATION_DECK)
 end
 
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
-	local p=tp
-	if type(p)~="number" then
-		p=e:GetHandlerPlayer()
-	end
-	if type(p)~="number" then
-		p=Duel.GetTurnPlayer()
-	end
+	local p=s.get_player(e,tp)
+	local opp=1-p
 	local g=Duel.GetMatchingGroup(s.filter,p,LOCATION_DECK,0,nil)
 	if #g==0 then return end
 	Duel.Hint(HINT_SELECTMSG,p,HINTMSG_OPERATECARD)
@@ -41,7 +43,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	if not tc then return end
 	if tc:IsAbleToHand() and (not tc:IsAbleToGrave() or Duel.SelectYesNo(p,aux.Stringid(id,1))) then
 		if Duel.SendtoHand(tc,nil,REASON_EFFECT)>0 then
-			Duel.ConfirmCards(1-p,tc)
+			Duel.ConfirmCards(opp,Group.FromCards(tc))
 			local code=tc:GetCode()
 			local e1=Effect.CreateEffect(e:GetHandler())
 			e1:SetType(EFFECT_TYPE_FIELD)
